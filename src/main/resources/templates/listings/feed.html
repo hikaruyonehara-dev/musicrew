@@ -131,10 +131,14 @@
                         <span th:each="g : ${l.genres}"
                             class="px-2.5 py-0.5 rounded-full bg-neutral-950 border border-neutral-800 text-neutral-500"
                             th:text="${g.name}"></span>
-                        <span class="text-neutral-500 ml-auto" th:if="${l.city != null and l.country != null}"
-                            th:text="${l.city + ', ' + l.country}"></span>
-                        <span class="text-neutral-500 ml-auto" th:if="${l.city == null and l.country != null}"
-                            th:text="${l.country}"></span>
+                        <span class="text-neutral-500 ml-auto"
+                            th:text="${commentCounts[l.id]} + (commentCounts[l.id] == 1 ? ' comment' : ' comments')">
+                            0 comments
+                        </span>
+                        <span class="text-neutral-500" th:if="${l.city != null and l.country != null}"
+                            th:text="${'· ' + l.city + ', ' + l.country}"></span>
+                        <span class="text-neutral-500" th:if="${l.city == null and l.country != null}"
+                            th:text="${'· ' + l.country}"></span>
                     </div>
                 </article>
             </div>

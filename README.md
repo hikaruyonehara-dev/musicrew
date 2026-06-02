@@ -53,13 +53,15 @@
 - 音楽配信リンクを複数登録 (TuneCore / DistroKid / CDBaby / UnitedMasters)
 - 画像 + 演奏動画 1 本以上を登録するまで検索結果に表示されない
 - **オンライン状態** — 過去 5 分以内にアクセスがあれば緑のドット + "● Online"、それ以外は "Last seen 2h ago" を表示。プロフィール、受信箱、会話画面のアバター上に表示
+- **お気に入り機能** — 他のユーザーをプライベートにブックマーク (相手には通知されない)。`/profile/me/favorites` で管理。`/messages` に「All / ★ Favorites」タブが追加され、お気に入り済みユーザーとの会話のみ表示可能
 
 #### バンド募集 (ホームフィード)
 - `/home` に Instagram 風のアクティブな募集フィード
-- 各カードに投稿者のアバター、表示名、タイトル、必要な楽器、所在地を表示
+- 各カードに投稿者のアバター、表示名、タイトル、必要な楽器、所在地、コメント数を表示
 - 自分の募集を投稿 / 編集 / 締切り / 削除
 - 楽器、ジャンル、国でフィルタリング
 - 募集詳細ページからダイレクトメッセージで 1 タップ返信
+- **コメント機能** (Facebook 風): 詳細ページで誰でも投稿可、投稿者本人またはリスティング所有者が削除可能。ブロック関係のあるユーザーのコメントは自動で非表示。リスティング削除時はコメントもカスケード削除
 
 #### 検索
 - JPA Specifications による動的フィルター (合成可能、null 安全)
@@ -76,6 +78,7 @@
 - 閲覧時に自動既読化、`readAt` タイムスタンプによる既読管理
 - 会話の削除 (両者の履歴を消去)
 - ブロック関係があれば送信が無効化され、バナー表示
+- **未読通知ドット** — ヘッダーの「Messages」リンクに、未読メッセージが 1 件でもあれば小さな赤いドットを表示。`@ControllerAdvice` で全テンプレートに `hasUnread` を注入
 
 #### アカウント管理
 - プロフィールの公開・非公開を切り替え (設定画面から)
@@ -98,9 +101,11 @@ Spring 標準のレイヤードアーキテクチャ、機能ごとのパッケ�
 co.sponto.musicrew
 ├── admin           — 管理者モデレーション (通報キュー)
 ├── block           — Block エンティティ、リポジトリ、サービス、コントローラー
+├── comment         — Comment エンティティ + 投稿/削除/ブロック対応一覧 サービス
 ├── config          — SecurityConfig (ロールベースアクセス)、WebConfig
+├── favorite        — Favorite エンティティ (プライベートブックマーク)
 ├── listing         — Listing エンティティ + フィード + CRUD
-├── messaging       — Conversation、Message、スレッド型受信箱
+├── messaging       — Conversation、Message、スレッド型受信箱、未読通知 @ControllerAdvice
 ├── passwordreset   — パスワードリセットフロー (トークン発行・検証・消費)
 ├── profile         — Profile、Instrument、Genre、VideoLink、MusicLink
 ├── report          — Report エンティティ、理由・ステータス列挙型、コントローラー
@@ -109,7 +114,7 @@ co.sponto.musicrew
 └── user            — User、AppUserDetailsService、AuthController、Role 列挙型
 ```
 
-データモデル: 14 テーブル — `User`、`Profile`、`Instrument`、`Genre`、`VideoLink`、`MusicLink`、`Conversation`、`Message`、`Listing`、`Block`、`Report`、`PasswordResetToken` + M:N 中間テーブル。`User` と `Profile` の 1:1 関係により、認証関連の情報と公開プロフィールデータを分離しています。
+データモデル: 16 テーブル — `User`、`Profile`、`Instrument`、`Genre`、`VideoLink`、`MusicLink`、`Conversation`、`Message`、`Listing`、`Block`、`Report`、`PasswordResetToken`、`Favorite`、`Comment` + M:N 中間テーブル。`User` と `Profile` の 1:1 関係により、認証関連の情報と公開プロフィールデータを分離しています。
 
 **JPA Specifications** が検索とバンド募集の合成可能で null 安全なフィルターを支えています。ブロック、非公開プロフィール、無効化アカウントはクエリレベルで除外されるため、対象ユーザーは結果集合に含まれません。
 
@@ -196,13 +201,15 @@ Built from a formal Requirements → Design → Implementation → Test → Depl
 - Multiple music distribution links (TuneCore / DistroKid / CDBaby / UnitedMasters)
 - Hidden from public discovery until profile has picture + ≥ 1 performance video
 - **Online presence** — green dot + "● Online" label when active in the last 5 min; "Last seen 2h ago" otherwise. Shown on the profile page, inbox rows, and conversation headers. Powered by a Spring `HandlerInterceptor` that updates `lastSeenAt` on every authenticated request
+- **Favorites** — private bookmarks of other users (the favorited user is never notified). Managed at `/profile/me/favorites`. The `/messages` inbox grows an "All / ★ Favorites" tab so you can scope the inbox to conversations with favorited users
 
 #### Listings (home feed)
 - Instagram-style feed of active band-searches at `/home`
-- Each card shows poster avatar, display name, title, instruments needed, location
+- Each card shows poster avatar, display name, title, instruments needed, location, comment count
 - Post / edit / close / delete your own listings
 - Filterable by instrument, genre, country
 - Click-through to detail page with one-tap reply via direct message
+- **Comments** (Facebook-style): anyone can post on a listing's detail page; comment author or listing owner can delete. Comments from blocked users are auto-hidden. Cascading delete: removing a listing drops its comments too
 
 #### Search
 - Dynamic filters via JPA Specifications (composable, null-safe)
@@ -219,6 +226,7 @@ Built from a formal Requirements → Design → Implementation → Test → Depl
 - Auto mark-as-read on view, read/unread tracking via `readAt` timestamp
 - Delete conversation (clears history for both participants)
 - Send disabled and banner shown when a block exists in either direction
+- **Unread notification dot** — the "Messages" nav link grows a small red dot whenever the user has any unread message anywhere. Implemented via a `@ControllerAdvice` that exposes `hasUnread` to every template
 
 #### Account management
 - Toggle profile visibility (hide / unhide) — reversible from settings
@@ -241,9 +249,11 @@ Standard Spring layered architecture, package-by-feature:
 co.sponto.musicrew
 ├── admin           — admin moderation controller (reports queue)
 ├── block           — Block entity, repository, service, controller
+├── comment         — Comment entity + create/delete/block-aware list service
 ├── config          — SecurityConfig (role-based access), WebConfig
+├── favorite        — Favorite entity (private bookmarks)
 ├── listing         — Listing entity + feed + CRUD
-├── messaging       — Conversation, Message, threaded inbox
+├── messaging       — Conversation, Message, threaded inbox, unread @ControllerAdvice
 ├── passwordreset   — password reset flow (token issue / validate / consume)
 ├── profile         — Profile, Instrument, Genre, VideoLink, MusicLink
 ├── report          — Report entity, reason / status enums, controller
@@ -252,7 +262,7 @@ co.sponto.musicrew
 └── user            — User, AppUserDetailsService, AuthController, Role enum
 ```
 
-Data model: 14 tables — `User`, `Profile`, `Instrument`, `Genre`, `VideoLink`, `MusicLink`, `Conversation`, `Message`, `Listing`, `Block`, `Report`, `PasswordResetToken` plus M:N join tables. The 1:1 between `User` and `Profile` keeps auth concerns separate from public profile data.
+Data model: 16 tables — `User`, `Profile`, `Instrument`, `Genre`, `VideoLink`, `MusicLink`, `Conversation`, `Message`, `Listing`, `Block`, `Report`, `PasswordResetToken`, `Favorite`, `Comment` plus M:N join tables. The 1:1 between `User` and `Profile` keeps auth concerns separate from public profile data.
 
 **JPA Specifications** power composable, null-safe filtering across search and listings — blocks, hidden profiles, and disabled accounts are enforced at the query level, so excluded users never make it into the result set.
 

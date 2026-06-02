@@ -100,6 +100,77 @@
                     </div>
                 </div>
             </article>
+
+            <!-- Comments -->
+            <section class="mt-8">
+                <h2 class="text-xl font-semibold tracking-tight mb-4">
+                    Comments
+                    <span class="text-neutral-500 font-normal" th:text="'(' + ${#lists.size(comments)} + ')'">(0)</span>
+                </h2>
+
+                <!-- Comment list -->
+                <div class="space-y-3 mb-6">
+                    <p th:if="${#lists.isEmpty(comments)}" class="text-neutral-500 text-sm">
+                        No comments yet. Be the first to leave one.
+                    </p>
+
+                    <article th:each="c : ${comments}"
+                        class="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
+
+                        <div class="flex items-start gap-3">
+                            <a th:href="@{'/profile/' + ${c.author.id}}" class="shrink-0">
+                                <img th:if="${commentAuthorProfiles[c.author.id].profilePicPath != null}"
+                                    th:src="${commentAuthorProfiles[c.author.id].profilePicPath}" alt=""
+                                    class="w-9 h-9 rounded-full object-cover border border-neutral-800" />
+                                <div th:unless="${commentAuthorProfiles[c.author.id].profilePicPath != null}"
+                                    class="w-9 h-9 rounded-full bg-neutral-800 border border-neutral-800 flex items-center justify-center text-xs text-neutral-500">
+                                    ?
+                                </div>
+                            </a>
+
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-baseline gap-2 mb-1">
+                                    <a th:href="@{'/profile/' + ${c.author.id}}"
+                                        class="font-medium hover:text-neutral-300 transition"
+                                        th:text="${commentAuthorProfiles[c.author.id].displayName}">
+                                        Display name
+                                    </a>
+                                    <span class="text-xs text-neutral-500"
+                                        th:text="${T(co.sponto.musicrew.util.RelativeTime).format(c.createdAt)}">2h</span>
+                                </div>
+                                <p class="text-neutral-200 whitespace-pre-wrap break-words" th:text="${c.body}">
+                                    Comment body...
+                                </p>
+                            </div>
+
+                            <!-- Delete: visible to comment author OR listing owner -->
+                            <form th:if="${c.author.id == me.id or listing.user.id == me.id}"
+                                th:action="@{'/comments/' + ${c.id} + '/delete'}" method="post" class="shrink-0"
+                                onsubmit="return confirm('Delete this comment?');">
+                                <input type="hidden" name="listingId" th:value="${listing.id}" />
+                                <button type="submit"
+                                    class="text-neutral-500 hover:text-red-400 text-xs transition">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Post a comment form -->
+                <form th:action="@{'/listings/' + ${listing.id} + '/comments'}" method="post"
+                    class="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
+                    <textarea name="body" required rows="3" maxlength="1000" placeholder="Add a comment…"
+                        class="w-full bg-neutral-950 border border-neutral-800 text-white px-4 py-2.5 rounded-lg focus:outline-none focus:border-neutral-600 transition resize-none mb-3"></textarea>
+                    <div class="flex justify-end">
+                        <button type="submit"
+                            class="bg-white text-black px-5 py-2 rounded-full font-medium hover:bg-neutral-200 transition">
+                            Post
+                        </button>
+                    </div>
+                </form>
+            </section>
+
         </div>
     </section>
 </body>

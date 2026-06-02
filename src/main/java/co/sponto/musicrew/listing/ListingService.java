@@ -1,6 +1,7 @@
 package co.sponto.musicrew.listing;
 
 import co.sponto.musicrew.block.BlockRepository;
+import co.sponto.musicrew.comment.CommentRepository;
 import co.sponto.musicrew.profile.Country;
 import co.sponto.musicrew.profile.Genre;
 import co.sponto.musicrew.profile.GenreRepository;
@@ -23,13 +24,15 @@ public class ListingService {
     private final InstrumentRepository instrumentRepository;
     private final GenreRepository genreRepository;
     private final BlockRepository blockRepository;
+    private final CommentRepository commentRepository;
 
     public ListingService(ListingRepository listingRepository, InstrumentRepository instrumentRepository,
-            GenreRepository genreRepository, BlockRepository blockRepository) {
+            GenreRepository genreRepository, BlockRepository blockRepository, CommentRepository commentRepository) {
         this.listingRepository = listingRepository;
         this.instrumentRepository = instrumentRepository;
         this.genreRepository = genreRepository;
         this.blockRepository = blockRepository;
+        this.commentRepository = commentRepository;
     }
 
     public Listing getById(Long id) {
@@ -102,6 +105,8 @@ public class ListingService {
     @Transactional
     public void delete(Long listingId, Long ownerId) {
         Listing listing = getOwnedById(listingId, ownerId);
+        
+        commentRepository.deleteByListingId(listingId);
         listingRepository.delete(listing);
     }
 
